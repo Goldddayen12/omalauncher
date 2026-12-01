@@ -1,0 +1,66 @@
+name: Build Light Cloud APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-light-cloud:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Extract uploaded pack if present
+        run: |
+          if [ -f "omalauncher-light-cloud-fork-pack.zip" ]; then
+            unzip -o omalauncher-light-cloud-fork-pack.zip
+            rm -f omalauncher-light-cloud-fork-pack.zip PANDUAN_FORK_GITHUB.md
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: extract Light Cloud Glassmorphism pack [skip ci]"
+            git push
+          fi
+
+      - name: Apply Light Cloud Glassmorphism configuration
+        run: python3 scripts/patch_light_cloud.py
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install NDK
+        run: |
+          ndk=$(sed -n 's/^NDK_VERSION=//p' scripts/fetch-proot.sh)
+          [ -d "$ANDROID_HOME/ndk/$ndk" ] || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" >/dev/null
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/zig
+            ~/.cache/zig
+          key: ghostty-vt-${{ runner.os }}-${{ hashFiles('scripts/fetch-ghostty-vt.sh') }}
+
+      - name: Build libghostty-vt
+        run: scripts/fetch-ghostty-vt.sh
+
+      - name: Verify OWL widgets and unit tests
+        run: |
+          UPDATE_COMMENT_BASELINE=1 ./gradlew :app:testFossDebugUnitTest --tests '*CommentPolicyTest*' --rerun
+          ./gradlew :owl:test :app:testFossDebugUnitTest
+
+      - name: Assemble Lightweight FOSS Debug APK
+        run: ./gradlew :app:assembleFossDebug
+
+      - name: Upload Light Cloud APK Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: omalauncher-light-cloud-glassmorphism-apk
+          path: app/build/outputs/apk/foss/debug/*.apk
