@@ -1,4 +1,4 @@
-name: Build Light Cloud APK
+name: Build Light Cloud APk
 
 on:
   push:
