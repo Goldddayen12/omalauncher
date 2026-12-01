@@ -455,13 +455,16 @@ jobs:
             app/src/main/cpp/ghostty-vt
             build/zig
             ~/.cache/zig
-          key: ghostty-vt-v2-${{ runner.os }}-${{ hashFiles('scripts/fetch-ghostty-vt.sh') }}
+          key: ghostty-vt-v3-${{ runner.os }}-${{ hashFiles('scripts/fetch-ghostty-vt.sh') }}
 
       - name: Build libghostty-vt
         run: |
+          ulimit -s unlimited || true
           if ! scripts/fetch-ghostty-vt.sh; then
             rm -rf build/zig ~/.cache/zig app/src/main/cpp/ghostty-vt
+            sed -i 's/ReleaseFast/ReleaseSafe/g' scripts/fetch-ghostty-vt.sh
             scripts/fetch-ghostty-vt.sh
+            git checkout -- scripts/fetch-ghostty-vt.sh
           fi
 
       - name: Verify OWL widgets and unit tests
