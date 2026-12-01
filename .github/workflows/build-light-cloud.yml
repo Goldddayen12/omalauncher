@@ -393,7 +393,7 @@ jobs:
       - name: Restore required upstream test assets and release manifest
         run: |
           python3 - << 'PYEOF'
-          import glob, subprocess
+          import os, subprocess
 
           for w in [
               "app/src/main/assets/widgets/45-terminal.owl",
@@ -407,14 +407,17 @@ jobs:
               if rev:
                   subprocess.run(["git", "checkout", rev, "--", w], check=True)
 
-          for path in glob.glob("app/src/**/*", recursive=True):
+          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          for path in tracked:
+              if not os.path.isfile(path):
+                  continue
               try:
                   with open(path, "r", encoding="utf-8") as f:
                       lines = f.read().splitlines()
               except Exception:
                   continue
               if any(line.strip() == "themes/light-cloud-glass/colors.toml" for line in lines):
-                  if any(l and l[0].isdigit() for l in lines[:10]):
+                  if any(l and l.split()[0].isdigit() for l in lines[:10]):
                       commits = subprocess.check_output(
                           ["git", "log", "--format=%H", "--", path], text=True
                       ).splitlines()
@@ -424,6 +427,7 @@ jobs:
                           )
                           if "themes/light-cloud-glass/colors.toml" not in content:
                               subprocess.run(["git", "checkout", commit, "--", path], check=True)
+                              print("Restored release manifest:", path)
                               break
           PYEOF
 
