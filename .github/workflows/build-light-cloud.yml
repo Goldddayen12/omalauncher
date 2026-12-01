@@ -401,10 +401,12 @@ jobs:
               "app/src/main/assets/widgets/60-owl.owl",
           ]:
               rev = subprocess.check_output(
-                  ["git", "rev-list", "-n", "1", "HEAD", "--", w], text=True
+                  ["git", "log", "--diff-filter=AM", "--format=%H", "-n", "1", "--", w],
+                  text=True,
               ).strip()
               if rev:
                   subprocess.run(["git", "checkout", rev, "--", w], check=True)
+                  print("Restored:", w)
 
           for path in glob.glob("app/src/**/*", recursive=True):
               try:
