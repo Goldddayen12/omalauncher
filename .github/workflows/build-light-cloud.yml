@@ -406,7 +406,6 @@ jobs:
               ).strip()
               if rev:
                   subprocess.run(["git", "checkout", rev, "--", w], check=True)
-                  print("Restored:", w)
 
           for path in glob.glob("app/src/**/*", recursive=True):
               try:
@@ -425,7 +424,6 @@ jobs:
                           )
                           if "themes/light-cloud-glass/colors.toml" not in content:
                               subprocess.run(["git", "checkout", commit, "--", path], check=True)
-                              print("Restored pinned release manifest:", path)
                               break
           PYEOF
 
@@ -454,12 +452,17 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: |
+            app/src/main/cpp/ghostty-vt
             build/zig
             ~/.cache/zig
-          key: ghostty-vt-${{ runner.os }}-${{ hashFiles('scripts/fetch-ghostty-vt.sh') }}
+          key: ghostty-vt-v2-${{ runner.os }}-${{ hashFiles('scripts/fetch-ghostty-vt.sh') }}
 
       - name: Build libghostty-vt
-        run: scripts/fetch-ghostty-vt.sh
+        run: |
+          if ! scripts/fetch-ghostty-vt.sh; then
+            rm -rf build/zig ~/.cache/zig app/src/main/cpp/ghostty-vt
+            scripts/fetch-ghostty-vt.sh
+          fi
 
       - name: Verify OWL widgets and unit tests
         run: |
