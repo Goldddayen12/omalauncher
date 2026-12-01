@@ -384,8 +384,7 @@ jobs:
           }
           """
           with open("app/src/main/assets/widgets/00-light-cloud-glass.owl", "w", encoding="utf-8") as f:
-              f.write(owl.strip() + "
-")
+              f.write(owl.strip() + "\n")
           PYEOF
 
       - name: Apply Light Cloud Glassmorphism configuration
@@ -419,7 +418,7 @@ jobs:
                   continue
               if "themes/light-cloud-glass/colors.toml" in content:
                   lines = content.splitlines()
-                  is_manifest = ("	" in content) or any(
+                  is_manifest = ("\t" in content) or any(
                       l.strip() and l.strip().split()[0].isdigit() for l in lines
                   )
                   if is_manifest:
