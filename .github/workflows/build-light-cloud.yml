@@ -1,4 +1,4 @@
-name: Build Light Cloud APk
+name: Build Light Cloud APK
 
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
       - name: Extract uploaded pack if present
         run: |
           if [ -f "omalauncher-light-cloud-fork-pack.zip" ]; then
-            unzip -o omalauncher-light-cloud-fork-pack.zip
+            unzip -o omalauncher-light-cloud-fork-pack.zip -x ".github/*"
             rm -f omalauncher-light-cloud-fork-pack.zip PANDUAN_FORK_GITHUB.md
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
