@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Extract uploaded pack if present
         run: |
@@ -387,6 +389,43 @@ jobs:
 
       - name: Apply Light Cloud Glassmorphism configuration
         run: python3 scripts/patch_light_cloud.py
+
+      - name: Restore required upstream test assets and release manifest
+        run: |
+          python3 - << 'PYEOF'
+          import glob, subprocess
+
+          for w in [
+              "app/src/main/assets/widgets/45-terminal.owl",
+              "app/src/main/assets/widgets/50-koi.owl",
+              "app/src/main/assets/widgets/60-owl.owl",
+          ]:
+              rev = subprocess.check_output(
+                  ["git", "rev-list", "-n", "1", "HEAD", "--", w], text=True
+              ).strip()
+              if rev:
+                  subprocess.run(["git", "checkout", rev, "--", w], check=True)
+
+          for path in glob.glob("app/src/**/*", recursive=True):
+              try:
+                  with open(path, "r", encoding="utf-8") as f:
+                      lines = f.read().splitlines()
+              except Exception:
+                  continue
+              if any(line.strip() == "themes/light-cloud-glass/colors.toml" for line in lines):
+                  if any(l and l[0].isdigit() for l in lines[:10]):
+                      commits = subprocess.check_output(
+                          ["git", "log", "--format=%H", "--", path], text=True
+                      ).splitlines()
+                      for commit in commits:
+                          content = subprocess.check_output(
+                              ["git", "show", f"{commit}:{path}"], text=True
+                          )
+                          if "themes/light-cloud-glass/colors.toml" not in content:
+                              subprocess.run(["git", "checkout", commit, "--", path], check=True)
+                              print("Restored pinned release manifest:", path)
+                              break
+          PYEOF
 
       - name: Commit updated files if changed
         run: |
