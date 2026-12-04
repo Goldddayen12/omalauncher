@@ -409,7 +409,7 @@ jobs:
 
           tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
           for path in tracked:
-              if path.startswith(("scripts/", ".github/")) or not os.path.isfile(path):
+              if not path.startswith("app/src/main/assets/") or not os.path.isfile(path):
                   continue
               try:
                   with open(path, "r", encoding="utf-8") as f:
@@ -417,22 +417,17 @@ jobs:
               except Exception:
                   continue
               if "themes/light-cloud-glass/colors.toml" in content:
-                  lines = content.splitlines()
-                  is_manifest = ("\t" in content) or any(
-                      l.strip() and l.strip().split()[0].isdigit() for l in lines
-                  )
-                  if is_manifest:
-                      commits = subprocess.check_output(
-                          ["git", "log", "--format=%H", "--", path], text=True
-                      ).splitlines()
-                      for commit in commits:
-                          orig = subprocess.check_output(
-                              ["git", "show", f"{commit}:{path}"], text=True
-                          )
-                          if "themes/light-cloud-glass/colors.toml" not in orig:
-                              subprocess.run(["git", "checkout", commit, "--", path], check=True)
-                              print("Restored release manifest:", path)
-                              break
+                  commits = subprocess.check_output(
+                      ["git", "log", "--format=%H", "--", path], text=True
+                  ).splitlines()
+                  for commit in commits:
+                      orig = subprocess.check_output(
+                          ["git", "show", f"{commit}:{path}"], text=True
+                      )
+                      if "themes/light-cloud-glass/colors.toml" not in orig:
+                          subprocess.run(["git", "checkout", commit, "--", path], check=True)
+                          print("Restored release manifest:", path)
+                          break
           PYEOF
 
       - name: Commit updated files if changed
