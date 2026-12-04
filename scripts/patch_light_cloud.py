@@ -1,6 +1,7 @@
 import os
 import re
 import glob
+import shutil
 
 def main():
     widgets_dir = "app/src/main/assets/widgets"
@@ -9,12 +10,29 @@ def main():
         if os.path.exists(p):
             os.remove(p)
 
+    themes_dir = "app/src/main/assets/themes"
+    if os.path.isdir(themes_dir):
+        for item in os.listdir(themes_dir):
+            if item != "light-cloud-glass":
+                target = os.path.join(themes_dir, item)
+                if os.path.isdir(target):
+                    shutil.rmtree(target)
+                else:
+                    os.remove(target)
+
     omarchy_list = "app/src/main/assets/omarchy-files.txt"
-    if os.path.exists(omarchy_list):
-        with open(omarchy_list, "w", encoding="utf-8") as f:
-            f.write("themes/light-cloud-glass/colors.toml\n")
-            f.write("themes/light-cloud-glass/alacritty.toml\n")
-            f.write("themes/light-cloud-glass/backgrounds/cloud.jpg\n")
+    light_cloud_dir = os.path.join(themes_dir, "light-cloud-glass")
+    if os.path.exists(omarchy_list) and os.path.isdir(light_cloud_dir):
+        entries = []
+        for root, _, files in os.walk(light_cloud_dir):
+            for fname in sorted(files):
+                full_path = os.path.join(root, fname)
+                rel_path = os.path.relpath(full_path, "app/src/main/assets").replace("\\", "/")
+                size = os.path.getsize(full_path)
+                entries.append(f"{size}\t{rel_path}\n")
+        if entries:
+            with open(omarchy_list, "w", encoding="utf-8") as f:
+                f.writelines(entries)
 
     theme_files = glob.glob("app/src/main/kotlin/dev/omalauncher/theme/*.kt")
     for tf in theme_files:
@@ -27,7 +45,10 @@ def main():
             with open(tf, "w", encoding="utf-8") as f:
                 f.write(content)
 
-    setup_files = glob.glob("app/src/main/kotlin/dev/omalauncher/ui/settings/*.kt") + glob.glob("app/src/main/kotlin/dev/omalauncher/ui/home/*.kt")
+    setup_files = (
+        glob.glob("app/src/main/kotlin/dev/omalauncher/ui/settings/*.kt")
+        + glob.glob("app/src/main/kotlin/dev/omalauncher/ui/home/*.kt")
+    )
     for sf in setup_files:
         with open(sf, "r", encoding="utf-8") as f:
             content = f.read()
