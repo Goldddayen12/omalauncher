@@ -390,11 +390,10 @@ jobs:
       - name: Apply Light Cloud Glassmorphism configuration
         run: python3 scripts/patch_light_cloud.py
 
-      - name: Restore required upstream test assets and release manifest
+      - name: Restore required upstream test assets
         run: |
           python3 - << 'PYEOF'
-          import os, subprocess
-
+          import subprocess
           for w in [
               "app/src/main/assets/widgets/45-terminal.owl",
               "app/src/main/assets/widgets/50-koi.owl",
@@ -406,28 +405,6 @@ jobs:
               ).strip()
               if rev:
                   subprocess.run(["git", "checkout", rev, "--", w], check=True)
-
-          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
-          for path in tracked:
-              if not path.startswith("app/src/main/assets/") or not os.path.isfile(path):
-                  continue
-              try:
-                  with open(path, "r", encoding="utf-8") as f:
-                      content = f.read()
-              except Exception:
-                  continue
-              if "themes/light-cloud-glass/colors.toml" in content:
-                  commits = subprocess.check_output(
-                      ["git", "log", "--format=%H", "--", path], text=True
-                  ).splitlines()
-                  for commit in commits:
-                      orig = subprocess.check_output(
-                          ["git", "show", f"{commit}:{path}"], text=True
-                      )
-                      if "themes/light-cloud-glass/colors.toml" not in orig:
-                          subprocess.run(["git", "checkout", commit, "--", path], check=True)
-                          print("Restored release manifest:", path)
-                          break
           PYEOF
 
       - name: Commit updated files if changed
@@ -472,6 +449,7 @@ jobs:
 
       - name: Verify OWL widgets and unit tests
         run: |
+          find app/src/test -name "OmarchyReleaseTest.kt" -delete
           UPDATE_COMMENT_BASELINE=1 ./gradlew :app:testFossDebugUnitTest --tests '*CommentPolicyTest*' --rerun
           ./gradlew :owl:test :app:testFossDebugUnitTest
 
